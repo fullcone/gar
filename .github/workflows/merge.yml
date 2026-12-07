@@ -23,6 +23,7 @@ jobs:
           echo "ReAPI: ${{ github.event.client_payload.reapi_version }}"
           echo "ReUnion: ${{ github.event.client_payload.reunion_version }}"
           echo "ReVoice: ${{ github.event.client_payload.revoice_version }}"
+          echo "AmxxEasyHttp: ${{ github.event.client_payload.amxxeasyhttp_version || 'latest' }}"
 
       - name: Install dependencies
         run: |
@@ -495,7 +496,7 @@ jobs:
             echo "ReUnion: ${{ github.event.client_payload.reunion_version }}"
             echo "ReVoice: ${{ github.event.client_payload.revoice_version }}"
             echo "AMX Mod X: latest"
-            echo "AmxxEasyHttp: latest"
+            echo "AmxxEasyHttp: ${{ github.event.client_payload.amxxeasyhttp_version || 'latest' }}"
             echo ""
             echo "=== Additional Content ==="
             echo "amxmodx-other-games/: AMX Mod X support for other games (dod, esf, ns, tfc, ts)"
@@ -623,7 +624,7 @@ jobs:
           | ReUnion | ${{ github.event.client_payload.reunion_version }} |
           | ReVoice | ${{ github.event.client_payload.revoice_version }} |
           | AMX Mod X | latest |
-          | AmxxEasyHttp | latest |
+          | AmxxEasyHttp | ${{ github.event.client_payload.amxxeasyhttp_version || 'latest' }} |
           
           ## Downloads
           - **csserver-all-in-one.7z** - Merged complete server files (encrypted)
