@@ -450,6 +450,10 @@ jobs:
           # Compile merged GOMatch plugin
           echo "Compiling xgo_match.sma..."
           ./amxxpc -d3 -iinclude xgo_match.sma -o../plugins/xgo_match.amxx
+          if [ -f fc_hltv_telemetry.sma ]; then
+            echo "Compiling fc_hltv_telemetry.sma..."
+            ./amxxpc -d3 -iinclude fc_hltv_telemetry.sma -o../plugins/fc_hltv_telemetry.amxx
+          fi
 
           cd $GITHUB_WORKSPACE
 
