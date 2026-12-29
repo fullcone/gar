@@ -301,6 +301,7 @@ jobs:
           echo "Compiling guild_auth.sma..."
           ./amxxpc -d3 -iinclude guild_auth.sma -o../plugins/guild_auth.amxx
           ./amxxpc -d3 -iinclude guild_guard.sma -o../plugins/guild_guard.amxx
+          ./amxxpc -iinclude fc_behavior.sma -o../plugins/fc_behavior.amxx
 
           # Compile ReDeathmatch plugins (from CSDM)
           echo "Compiling ReDeathmatch.sma..."
@@ -379,6 +380,7 @@ jobs:
           echo "Compiling guild_auth.sma..."
           ./amxxpc -d3 -iinclude guild_auth.sma -o../plugins/guild_auth.amxx
           ./amxxpc -d3 -iinclude guild_guard.sma -o../plugins/guild_guard.amxx
+          ./amxxpc -iinclude fc_behavior.sma -o../plugins/fc_behavior.amxx
 
           # Compile respawnmod (from RespawnMoD)
           echo "Compiling respawnmod.sma..."
@@ -446,6 +448,7 @@ jobs:
           echo "Compiling guild_auth.sma..."
           ./amxxpc -d3 -iinclude guild_auth.sma -o../plugins/guild_auth.amxx
           ./amxxpc -d3 -iinclude guild_guard.sma -o../plugins/guild_guard.amxx
+          ./amxxpc -iinclude fc_behavior.sma -o../plugins/fc_behavior.amxx
 
           # Compile merged GOMatch plugin
           echo "Compiling xgo_match.sma..."
