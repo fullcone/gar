@@ -466,6 +466,19 @@ jobs:
           echo "=== plugins.ini ==="
           cat gomatch-build/cstrike/addons/amxmodx/configs/plugins.ini
 
+      - name: Verify optional Recoil plugin in each game package
+        run: |
+          set -euo pipefail
+          for variant in gomatch csdm respawn; do
+            amx="$variant-build/cstrike/addons/amxmodx"
+            cmp private-repo/patches/BASE/cstrike/addons/amxmodx/plugins/Recoil.amxx "$amx/plugins/Recoil.amxx"
+            test "$(tr -d '\r' < "$amx/configs/plugins-recoil.ini")" = ';Recoil.amxx'
+            if grep -Ein '^[[:space:]]*Recoil\.amxx([[:space:]]|$)' "$amx"/configs/plugins{,-*}.ini; then
+              echo "Unexpected active Recoil.amxx in $variant" >&2
+              exit 1
+            fi
+          done
+
       - name: Merge source archives
         env:
           ZIP_PASSWORD: ${{ secrets.ZIP_PASSWORD }}
