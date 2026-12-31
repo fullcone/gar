@@ -29,7 +29,7 @@ jobs:
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update
-          sudo apt-get install -y p7zip-full jq curl unzip rsync lib32gcc-s1 lib32stdc++6
+          sudo apt-get install -y p7zip-full jq curl unzip rsync lib32gcc-s1 lib32stdc++6 gcc-multilib libc6-dev-i386
 
       - name: Checkout private repo for patches
         uses: actions/checkout@v4
@@ -44,6 +44,19 @@ jobs:
             patches/MAPS
             patches/RespawnMoD
             patches/GOMatch
+            tools/botlearn
+
+      - name: Test and compile the room-local movement model for 32-bit HLDS
+        run: |
+          set -euo pipefail
+          umask 022
+          rustup toolchain install 1.96.0 --profile minimal --target i686-unknown-linux-gnu
+          src=private-repo/tools/botlearn/fc_botlearn.rs
+          rustc +1.96.0 --edition=2021 --target i686-unknown-linux-gnu --test -O "$src" -o "$RUNNER_TEMP/motion-test"
+          "$RUNNER_TEMP/motion-test"
+          rustc +1.96.0 --edition=2021 --target i686-unknown-linux-gnu --crate-type cdylib \
+            -C opt-level=3 -C panic=abort -C strip=debuginfo "$src" -o "$GITHUB_WORKSPACE/fc_botlearn_amxx_i386.so"
+          sha256sum "$src" fc_botlearn_amxx_i386.so
 
       - name: Download CS 1.6 server via SteamCMD
         run: |
@@ -302,6 +315,8 @@ jobs:
           ./amxxpc -d3 -iinclude guild_auth.sma -o../plugins/guild_auth.amxx
           ./amxxpc -d3 -iinclude guild_guard.sma -o../plugins/guild_guard.amxx
           ./amxxpc -iinclude fc_behavior.sma -o../plugins/fc_behavior.amxx
+          ./amxxpc -iinclude fc_botlearn.sma -o../plugins/fc_botlearn.amxx
+          install -m 0644 "$GITHUB_WORKSPACE/fc_botlearn_amxx_i386.so" ../modules/fc_botlearn_amxx_i386.so
 
           # Compile ReDeathmatch plugins (from CSDM)
           echo "Compiling ReDeathmatch.sma..."
@@ -381,6 +396,8 @@ jobs:
           ./amxxpc -d3 -iinclude guild_auth.sma -o../plugins/guild_auth.amxx
           ./amxxpc -d3 -iinclude guild_guard.sma -o../plugins/guild_guard.amxx
           ./amxxpc -iinclude fc_behavior.sma -o../plugins/fc_behavior.amxx
+          ./amxxpc -iinclude fc_botlearn.sma -o../plugins/fc_botlearn.amxx
+          install -m 0644 "$GITHUB_WORKSPACE/fc_botlearn_amxx_i386.so" ../modules/fc_botlearn_amxx_i386.so
 
           # Compile respawnmod (from RespawnMoD)
           echo "Compiling respawnmod.sma..."
@@ -449,6 +466,8 @@ jobs:
           ./amxxpc -d3 -iinclude guild_auth.sma -o../plugins/guild_auth.amxx
           ./amxxpc -d3 -iinclude guild_guard.sma -o../plugins/guild_guard.amxx
           ./amxxpc -iinclude fc_behavior.sma -o../plugins/fc_behavior.amxx
+          ./amxxpc -iinclude fc_botlearn.sma -o../plugins/fc_botlearn.amxx
+          install -m 0644 "$GITHUB_WORKSPACE/fc_botlearn_amxx_i386.so" ../modules/fc_botlearn_amxx_i386.so
 
           # Compile merged GOMatch plugin
           echo "Compiling xgo_match.sma..."
@@ -466,11 +485,16 @@ jobs:
           echo "=== plugins.ini ==="
           cat gomatch-build/cstrike/addons/amxmodx/configs/plugins.ini
 
-      - name: Verify optional Recoil plugin in each game package
+      - name: Verify the room-local model and optional Recoil in each game package
         run: |
           set -euo pipefail
           for variant in gomatch csdm respawn; do
             amx="$variant-build/cstrike/addons/amxmodx"
+            cmp fc_botlearn_amxx_i386.so "$amx/modules/fc_botlearn_amxx_i386.so"
+            test -s "$amx/plugins/fc_botlearn.amxx"
+            test "$(tr -d '\r' < "$amx/configs/plugins-fc-botlearn.ini")" = 'fc_botlearn.amxx'
+            test "$(grep -Eih '^[[:space:]]*fc_botlearn\.amxx([[:space:]]|$)' "$amx"/configs/plugins{,-*}.ini | wc -l)" = 1
+            test -z "$(find "$variant-build" \( -name 'motion.fcm' -o -name 'motion.pending' -o -name 'fc-botlearn.*' -o -name 'fc_lab*.amxx' \) -print -quit)"
             cmp private-repo/patches/BASE/cstrike/addons/amxmodx/plugins/Recoil.amxx "$amx/plugins/Recoil.amxx"
             test "$(tr -d '\r' < "$amx/configs/plugins-recoil.ini")" = ';Recoil.amxx'
             if grep -Ein '^[[:space:]]*Recoil\.amxx([[:space:]]|$)' "$amx"/configs/plugins{,-*}.ini; then
@@ -484,6 +508,8 @@ jobs:
           ZIP_PASSWORD: ${{ secrets.ZIP_PASSWORD }}
         run: |
           mkdir -p all-sources
+          mkdir -p all-sources/fc_botlearn
+          cp private-repo/tools/botlearn/fc_botlearn.rs private-repo/patches/BASE/cstrike/addons/amxmodx/scripting/fc_botlearn.sma all-sources/fc_botlearn/
           
           # Decrypt and extract source archives
           for archive in source-downloads/*-source.7z; do
@@ -674,11 +700,11 @@ jobs:
           echo "=== Release published successfully ==="
           echo "https://github.com/fullcone/gar/releases/tag/${{ github.event.client_payload.release_tag }}"
 
-      - name: Trigger ModelScope upload
+      - name: Trigger Yunxiao package upload
         env:
           GAR_REPO_TOKEN: ${{ secrets.GAR_REPO_TOKEN }}
         run: |
-          # 触发私有仓库的 ModelScope 上传 job
+          # The legacy dispatch name routes to the Yunxiao-only upload workflow.
           for i in 1 2 3; do
             curl -s -f -X POST \
               -H "Authorization: token $GAR_REPO_TOKEN" \
@@ -695,4 +721,4 @@ jobs:
             echo "Trigger retry $i..."
             sleep 5
           done
-          echo "Triggered ModelScope upload workflow"
+          echo "Triggered Yunxiao upload workflow"
