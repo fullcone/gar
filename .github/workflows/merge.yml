@@ -509,7 +509,7 @@ jobs:
         run: |
           mkdir -p all-sources
           mkdir -p all-sources/fc_botlearn
-          cp private-repo/tools/botlearn/fc_botlearn.rs private-repo/patches/BASE/cstrike/addons/amxmodx/scripting/fc_botlearn.sma all-sources/fc_botlearn/
+          cp private-repo/tools/botlearn/{fc_botlearn,context,cover_samples}.rs private-repo/patches/BASE/cstrike/addons/amxmodx/scripting/fc_botlearn.sma all-sources/fc_botlearn/
           
           # Decrypt and extract source archives
           for archive in source-downloads/*-source.7z; do
